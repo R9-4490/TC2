@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>راديو R9_4490 - الموجة</title>
+<style>
+  body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#0c0c0c;
+    color:white;
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+  }
+  .header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:15px;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(10px);
+    box-shadow:0 0 10px rgba(76,29,149,0.5);
+  }
+  .waveTitle{
+    font-size:20px;
+    background: linear-gradient(135deg,#4c1d95,#000);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow:0 0 8px rgba(76,29,149,0.7);
+  }
+  .messages{
+    flex:1;
+    padding:20px;
+    overflow-y:auto;
+  }
+  .message{
+    background: rgba(0,0,0,0.6);
+    padding:12px;
+    border-radius:10px;
+    margin-bottom:10px;
+    box-shadow:0 0 10px rgba(76,29,149,0.2);
+  }
+  .username{
+    font-size:12px;
+    color:#9a72e2;
+    margin-bottom:5px;
+  }
+  .chatBox{
+    display:flex;
+    padding:15px;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(10px);
+  }
+  .chatBox input{
+    flex:1;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    background:#1a1a1a;
+    color:white;
+    outline:none;
+  }
+  .chatBox button{
+    margin-left:10px;
+    padding:12px 20px;
+    border:none;
+    border-radius:8px;
+    background:#4c1d95;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+  }
+  .chatBox button:hover{ background:#6e33c3; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="waveTitle" id="waveTitle">R9_4490</div>
+  <div onclick="leaveWave()" style="cursor:pointer;color:#9a72e2;">رجوع</div>
+</div>
+
+<div class="messages" id="messages"></div>
+
+<div class="chatBox">
+  <input id="messageInput" placeholder="اكتب رسالة...">
+  <button onclick="sendMessage()">إرسال</button>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/12.10.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyBgYsLZ3LhNfjhqTqYI6FEFIPWB1SeRwrs",
+    authDomain: "r9-radio.firebaseapp.com",
+    projectId: "r9-radio",
+    storageBucket: "r9-radio.firebasestorage.app",
+    messagingSenderId: "577644085220",
+    appId: "1:577644085220:web:c2c2d098aca11bee8ed1f1"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  const username = localStorage.getItem("currentUser");
+  const waveNumber = localStorage.getItem("currentWave");
+  if(!username || !waveNumber){ window.location="home.html"; }
+
+  document.getElementById("waveTitle").innerText = "📡 موجة " + waveNumber;
+
+  function sendMessage(){
+    const text = document.getElementById("messageInput").value;
+    if(!text) return;
+
+    db.collection("waves").where("number","==",waveNumber).get().then(snap=>{
+      if(!snap.empty){
+        const waveDoc = snap.docs[0].ref;
+        waveDoc.collection("messages").add({
+          user: username,
+          text: text,
+          time: Date.now()
+        });
+      }
+    });
+    document.getElementById("messageInput").value="";
+  }
+
+  function loadMessages(){
+    db.collection("waves").where("number","==",waveNumber).get().then(snap=>{
+      if(!snap.empty){
+        const waveDoc = snap.docs[0].ref;
+        waveDoc.collection("messages").orderBy("time").onSnapshot(s=>{
+          const container = document.getElementById("messages");
+          container.innerHTML="";
+          s.forEach(doc=>{
+            const m = doc.data();
+            const div = document.createElement("div");
+            div.className="message";
+            div.innerHTML = `<div class="username">${m.user}</div><div>${m.text}</div>`;
+            container.appendChild(div);
+          });
+          container.scrollTop = container.scrollHeight;
+        });
+      }
+    });
+  }
+
+  function leaveWave(){ window.location="home.html"; }
+
+  loadMessages();
+</script>
+
+</body>
+</html>

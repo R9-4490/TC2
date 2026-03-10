@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>راديو R9_4490 - الصفحة الرئيسية</title>
+<style>
+  body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#0c0c0c;
+    color:white;
+  }
+  .header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:20px;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(10px);
+    box-shadow:0 0 10px rgba(76,29,149,0.5);
+  }
+  .logo{
+    font-size:28px;
+    font-weight:bold;
+    background: linear-gradient(135deg,#4c1d95,#000);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow:0 0 8px rgba(76,29,149,0.7);
+  }
+  .logout{
+    cursor:pointer;
+    background:#4c1d95;
+    color:white;
+    padding:8px 15px;
+    border-radius:6px;
+  }
+  .logout:hover{ background:#6e33c3; }
+  .container{
+    padding:30px;
+    max-width:900px;
+    margin:auto;
+  }
+  .card{
+    background: rgba(0,0,0,0.6);
+    padding:20px;
+    border-radius:12px;
+    margin-bottom:20px;
+    box-shadow:0 0 15px rgba(76,29,149,0.15);
+  }
+  input{
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    border:none;
+    border-radius:8px;
+    background:#1a1a1a;
+    color:white;
+    outline:none;
+  }
+  button{
+    margin-top:10px;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    background:#4c1d95;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+  }
+  button:hover{ background:#6e33c3; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">R9_4490</div>
+  <div class="logout" onclick="logout()">تسجيل الخروج</div>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <h3>إنشاء موجة جديدة</h3>
+    <input id="newWaveNumber" placeholder="رقم الموجة">
+    <input id="wavePassword" placeholder="كلمة المرور (اختياري)">
+    <button onclick="createWave()">إنشاء الموجة</button>
+  </div>
+
+  <div class="card">
+    <h3>البحث عن موجة</h3>
+    <input id="searchWave" placeholder="اكتب رقم الموجة">
+    <button onclick="joinWave()">دخول</button>
+  </div>
+
+  <div class="card">
+    <h3>موجة عشوائية</h3>
+    <button onclick="randomWave()">الدخول لموجة عشوائية</button>
+  </div>
+
+  <div class="card">
+    <h3>🔥 الموجات النشطة</h3>
+    <div id="activeWaves"></div>
+  </div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/12.10.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyBgYsLZ3LhNfjhqTqYI6FEFIPWB1SeRwrs",
+    authDomain: "r9-radio.firebaseapp.com",
+    projectId: "r9-radio",
+    storageBucket: "r9-radio.firebasestorage.app",
+    messagingSenderId: "577644085220",
+    appId: "1:577644085220:web:c2c2d098aca11bee8ed1f1"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  const currentUser = localStorage.getItem("currentUser");
+  if(!currentUser){ window.location="index.html"; }
+
+  function createWave(){
+    const number = document.getElementById("newWaveNumber").value;
+    const password = document.getElementById("wavePassword").value || "";
+    if(!number){ alert("ادخل رقم الموجة"); return; }
+
+    db.collection("waves").add({number,password,createdBy:currentUser})
+      .then(()=> enterWave(number));
+  }
+
+  function enterWave(number){
+    localStorage.setItem("currentWave",number);
+    window.location="wave.html";
+  }
+
+  function joinWave(){
+    const number = document.getElementById("searchWave").value;
+    if(!number){ alert("اكتب رقم الموجة"); return; }
+    enterWave(number);
+  }
+
+  function randomWave(){
+    db.collection("waves").get().then(snapshot=>{
+      if(snapshot.empty){ alert("لا توجد موجات"); return; }
+      const wavesArr = snapshot.docs.map(d=>d.data());
+      const random = wavesArr[Math.floor(Math.random()*wavesArr.length)];
+      enterWave(random.number);
+    });
+  }
+
+  function logout(){
+    localStorage.removeItem("currentUser");
+    window.location="index.html";
+  }
+
+  // عرض الموجات النشطة
+  db.collection("waves").onSnapshot(snapshot=>{
+    const container = document.getElementById("activeWaves");
+    container.innerHTML="";
+    snapshot.forEach(doc=>{
+      const w = doc.data();
+      const div = document.createElement("div");
+      div.textContent = "📡 " + w.number;
+      div.style.cursor="pointer";
+      div.onclick = ()=> enterWave(w.number);
+      container.appendChild(div);
+    });
+  });
+</script>
+
+</body>
+</html>
